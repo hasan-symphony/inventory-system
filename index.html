@@ -135,6 +135,10 @@
                     <i class="fa-solid fa-clipboard-list"></i>
                     سجل المناقلات
                 </button>
+                <button onclick="switchTab('purchases')" id="tab-purchases" class="tab-btn text-slate-600 hover:bg-slate-100 whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-receipt"></i>
+                    فاتورة شراء
+                </button>
                 <button onclick="switchTab('closing')" id="tab-closing" class="tab-btn text-slate-600 hover:bg-slate-100 whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2">
                     <i class="fa-solid fa-calendar-check"></i>
                     تقفيل الشهر
@@ -660,6 +664,86 @@
         </section>
 
         <!-- 5. قسم تقفيل الشهر والترحيل -->
+        <!-- قسم فاتورة الشراء -->
+        <section id="section-purchases" class="tab-section hidden space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-6">
+                <div class="border-b border-slate-100 pb-4">
+                    <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2"><i class="fa-solid fa-receipt text-blue-600"></i> فاتورة شراء جديدة</h2>
+                    <p class="text-xs text-slate-500 mt-1">الأصناف دي بتتضاف للمخزن كوارد. الصنف الجديد بيتسجل تلقائياً لو مش موجود.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1.5">تاريخ الفاتورة</label>
+                        <input type="date" id="pur-date" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1.5">المخزن المستلم</label>
+                        <select id="pur-warehouse" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold"></select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1.5">المورد / رقم الفاتورة</label>
+                        <input type="text" id="pur-supplier" placeholder="اختياري" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end bg-slate-50 border border-slate-200 rounded-xl p-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1.5">البراند</label>
+                        <input type="text" id="pur-brand" list="pur-brands-datalist" autocomplete="off" oninput="refreshPurchaseColorList()" placeholder="اختر أو اكتب براند" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1.5">اللون</label>
+                        <input type="text" id="pur-color" list="pur-colors-datalist" autocomplete="off" placeholder="اختر أو اكتب لون" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1.5">الكمية</label>
+                        <input type="number" min="1" id="pur-qty" placeholder="0" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm">
+                    </div>
+                    <button type="button" onclick="addPurchaseManualItem()" class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 rounded-xl text-sm font-bold">إضافة للفاتورة</button>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-3 items-center">
+                    <button type="button" onclick="downloadExcelTemplate()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-4 py-2.5 rounded-xl text-sm font-bold"><i class="fa-solid fa-download"></i> تحميل نموذج إكسل</button>
+                    <label class="bg-white hover:bg-slate-50 border border-slate-300 px-4 py-2.5 rounded-xl text-sm font-bold cursor-pointer"><i class="fa-solid fa-file-excel text-emerald-600"></i> رفع شيت الفاتورة<input type="file" accept=".xlsx, .xls, .csv" onchange="handlePurchaseExcel(event)" class="hidden"></label>
+                </div>
+                <datalist id="pur-brands-datalist"></datalist>
+                <datalist id="pur-colors-datalist"></datalist>
+                <div class="border border-slate-200 rounded-xl overflow-hidden">
+                    <table class="w-full text-right border-collapse">
+                        <thead><tr class="bg-slate-100 text-slate-700 text-xs sm:text-sm">
+                            <th class="py-3 px-4 font-bold">البراند</th>
+                            <th class="py-3 px-4 font-bold">اللون</th>
+                            <th class="py-3 px-4 font-bold text-center">الكمية</th>
+                            <th class="py-3 px-4 font-bold text-center">حذف</th>
+                        </tr></thead>
+                        <tbody id="pur-items-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                        <tfoot><tr class="bg-slate-50 font-extrabold text-slate-900 text-sm">
+                            <td colspan="2" class="py-3 px-4">إجمالي الكمية</td>
+                            <td id="pur-total" class="py-3 px-4 text-center">0</td>
+                            <td></td>
+                        </tr></tfoot>
+                    </table>
+                </div>
+                <div class="flex justify-end">
+                    <button type="button" onclick="savePurchase()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl text-sm font-bold shadow-md"><i class="fa-solid fa-check-double"></i> اعتماد الفاتورة وإضافتها للمخزن</button>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-4 border-b border-slate-100 bg-slate-50"><h3 class="font-bold text-slate-800 text-sm">فواتير الشراء المسجلة</h3></div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right border-collapse">
+                        <thead><tr class="bg-slate-100 text-slate-700 text-xs sm:text-sm">
+                            <th class="py-3 px-4 font-bold">رقم الفاتورة</th>
+                            <th class="py-3 px-4 font-bold">التاريخ</th>
+                            <th class="py-3 px-4 font-bold">المخزن</th>
+                            <th class="py-3 px-4 font-bold">المورد</th>
+                            <th class="py-3 px-4 font-bold text-center">عدد الأصناف</th>
+                            <th class="py-3 px-4 font-bold text-center">إجمالي الكمية</th>
+                        </tr></thead>
+                        <tbody id="purchase-log-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
         <section id="section-closing" class="tab-section hidden space-y-6">
             <div class="bg-slate-900 text-white rounded-2xl p-6 shadow-md flex flex-col md:flex-row items-center justify-between gap-6">
                 <div>
@@ -840,6 +924,53 @@
         </div>
     </div>
 
+    <!-- نافذة تعديل المناقلة -->
+    <div id="transfer-edit-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+                <h3 id="tedit-title" class="text-lg font-bold text-slate-900">تعديل المناقلة</h3>
+                <button onclick="closeTransferEdit()" class="text-slate-400 hover:text-slate-700 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">التاريخ</label>
+                    <input type="date" id="tedit-date" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">المخزن الراسل</label>
+                    <select id="tedit-from" onchange="refreshTransferEditAddOptions()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">المخزن المستلم</label>
+                    <select id="tedit-to" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold"></select>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <select id="tedit-add-select" class="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm"></select>
+                <button type="button" onclick="addTransferEditItem()" class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-sm font-bold">إضافة صنف</button>
+            </div>
+            <div class="border border-slate-200 rounded-xl overflow-hidden">
+                <table class="w-full text-right border-collapse text-sm">
+                    <thead><tr class="bg-slate-100 text-slate-700 text-xs sm:text-sm">
+                        <th class="py-2.5 px-3 font-bold">البراند</th>
+                        <th class="py-2.5 px-3 font-bold">اللون</th>
+                        <th class="py-2.5 px-3 font-bold text-center">الكمية</th>
+                        <th class="py-2.5 px-3 font-bold text-center">حذف</th>
+                    </tr></thead>
+                    <tbody id="tedit-items" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">ملاحظات</label>
+                <textarea id="tedit-note" rows="2" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm"></textarea>
+            </div>
+            <div class="flex justify-end gap-3">
+                <button onclick="closeTransferEdit()" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100">إلغاء</button>
+                <button onclick="saveTransferEdit()" class="px-5 py-2 rounded-xl text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white">حفظ التعديل</button>
+            </div>
+        </div>
+    </div>
+
     <!-- نافذة التأكيد المخصصة -->
     <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
         <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6">
@@ -969,6 +1100,7 @@
                     ? src.transfers.filter(t => t && Array.isArray(t.items))
                     : buildTransfersFromHistory(src.history),
                 archives: Array.isArray(src.archives) ? src.archives : [],
+                purchases: Array.isArray(src.purchases) ? src.purchases : [],
                 selectedConsolidatedWarehouses,
                 multiplier,
                 tashkeelValues
@@ -1651,6 +1783,7 @@
             else if (tabId === 'excel') populateWarehouseDropdowns();
             else if (tabId === 'transfers') initTransferForm();
             else if (tabId === 'transfer-log') renderTransferLog();
+            else if (tabId === 'purchases') renderPurchaseForm();
             else if (tabId === 'closing') renderClosing();
             else if (tabId === 'history') renderHistory();
         }
@@ -2205,7 +2338,7 @@
                 const numericTashkeel = Number(tashkeelVal) || 0;
                 const product = tashkeelVal === '' ? '' : formatNum(numericTashkeel * multiplier, { maximumFractionDigits: 2 });
                 const currentShare = shareByKey.has(row.key) ? formatNum(shareByKey.get(row.key)) + '%' : '-';
-                const tashkeelOver = tashkeelVal !== '' && numericTashkeel > (Number(row.total) || 0);
+                const tashkeelOver = tashkeelVal !== '' && numericTashkeel * multiplier > (Number(row.total) || 0);
 
                 return `
                     <tr class="hover:bg-slate-50 transition-colors">
@@ -2342,7 +2475,7 @@
                 if (!input || !prodCell) return;
 
                 const avail = Number(input.dataset.avail) || 0;
-                const over = input.value !== '' && (Number(input.value) || 0) > avail;
+                const over = input.value !== '' && (Number(input.value) || 0) * multiplier > avail;
                 input.classList.toggle('border-red-500', over);
                 input.classList.toggle('bg-red-50', over);
                 input.classList.toggle('text-red-700', over);
@@ -2979,7 +3112,356 @@
                         <button onclick="openTransferDetail(${Number(t.id)})" class="bg-slate-900 hover:bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5">
                             <i class="fa-solid fa-eye"></i> عرض المحتوى
                         </button>
+                        <button onclick="openTransferEdit(${Number(t.id)})" class="mr-1 bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5">
+                            <i class="fa-solid fa-pen-to-square"></i> تعديل
+                        </button>
                     </td>
+                </tr>`;
+            }).join('');
+        }
+
+
+        // ================= تعديل المناقلة =================
+        let editTransferState = null;
+
+        function openTransferEdit(id) {
+            const t = (appState.transfers || []).find(x => Number(x.id) === Number(id));
+            if (!t) return;
+            editTransferState = { id: t.id, items: t.items.map(i => ({ brand: i.brand, color: i.color, qty: Number(i.qty) || 0 })) };
+            const whOpts = appState.warehouses.map(w => `<option value="${w.id}">${escapeHtml(w.name)}</option>`).join('');
+            const fromSel = document.getElementById('tedit-from');
+            const toSel = document.getElementById('tedit-to');
+            fromSel.innerHTML = whOpts;
+            toSel.innerHTML = whOpts;
+            fromSel.value = appState.warehouses.find(w => w.name === t.from)?.id || '';
+            toSel.value = appState.warehouses.find(w => w.name === t.to)?.id || '';
+            document.getElementById('tedit-title').textContent = `تعديل المناقلة رقم #${t.no ?? '-'}`;
+            document.getElementById('tedit-date').value = t.date || '';
+            document.getElementById('tedit-note').value = t.note || '';
+            refreshTransferEditAddOptions();
+            renderTransferEditItems();
+            const modal = document.getElementById('transfer-edit-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeTransferEdit() {
+            editTransferState = null;
+            const modal = document.getElementById('transfer-edit-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function refreshTransferEditAddOptions() {
+            const fromId = document.getElementById('tedit-from').value;
+            const sel = document.getElementById('tedit-add-select');
+            const list = appState.stocks
+                .filter(s => s.warehouseId === fromId)
+                .sort((a, b) => normText(a.brand).localeCompare(normText(b.brand), 'ar') || normText(a.color).localeCompare(normText(b.color), 'ar'));
+            sel.innerHTML = '<option value="">اختر صنف لإضافته...</option>' + list.map(s =>
+                `<option value="${s.id}">${escapeHtml(s.brand)} — ${escapeHtml(s.color)} (متاح ${formatNum(getRemainingQty(s))})</option>`
+            ).join('');
+        }
+
+        function addTransferEditItem() {
+            if (!editTransferState) return;
+            const stock = appState.stocks.find(s => s.id === Number(document.getElementById('tedit-add-select').value));
+            if (!stock) { showToast('اختر صنف أولاً', 'error'); return; }
+            const exists = editTransferState.items.some(i => normText(i.brand) === normText(stock.brand) && normText(i.color) === normText(stock.color));
+            if (exists) { showToast('الصنف موجود بالفعل في المناقلة', 'error'); return; }
+            editTransferState.items.push({ brand: stock.brand, color: stock.color, qty: 0 });
+            renderTransferEditItems();
+        }
+
+        function renderTransferEditItems() {
+            const tbody = document.getElementById('tedit-items');
+            if (!editTransferState || !editTransferState.items.length) {
+                tbody.innerHTML = '<tr><td colspan="4" class="py-6 text-center text-slate-400">لا توجد أصناف في المناقلة</td></tr>';
+                return;
+            }
+            tbody.innerHTML = editTransferState.items.map((i, idx) => `
+                <tr>
+                    <td class="py-2.5 px-3 font-bold text-slate-900">${escapeHtml(i.brand)}</td>
+                    <td class="py-2.5 px-3 text-slate-800">${escapeHtml(i.color)}</td>
+                    <td class="py-2.5 px-3 text-center">
+                        <input type="number" min="0" value="${i.qty}" oninput="editTransferState.items[${idx}].qty = Number(this.value) || 0" class="w-24 px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold text-center">
+                    </td>
+                    <td class="py-2.5 px-3 text-center">
+                        <button type="button" onclick="removeTransferEditItem(${idx})" class="text-red-500 hover:text-red-700 p-1.5 rounded-lg hover:bg-red-50"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>`).join('');
+        }
+
+        function removeTransferEditItem(idx) {
+            if (!editTransferState) return;
+            editTransferState.items.splice(idx, 1);
+            renderTransferEditItems();
+        }
+
+        function saveTransferEdit() {
+            if (!editTransferState) return;
+            const t = (appState.transfers || []).find(x => Number(x.id) === Number(editTransferState.id));
+            if (!t) return;
+
+            const dateVal = document.getElementById('tedit-date').value || t.date;
+            const newFromId = document.getElementById('tedit-from').value;
+            const newToId = document.getElementById('tedit-to').value;
+            const note = (document.getElementById('tedit-note').value || '').trim();
+
+            if (!newFromId || !newToId || newFromId === newToId) {
+                showToast('يجب اختيار مخزنين مختلفين للراسل والمستلم', 'error');
+                return;
+            }
+            const items = editTransferState.items.filter(i => (Number(i.qty) || 0) > 0);
+            if (!items.length) {
+                showToast('أضف صنف واحد على الأقل بكمية أكبر من صفر', 'error');
+                return;
+            }
+
+            const oldFromId = appState.warehouses.find(w => w.name === t.from)?.id;
+            const oldToId = appState.warehouses.find(w => w.name === t.to)?.id;
+            const sameKey = (s, b, c) => normText(s.brand) === normText(b) && normText(s.color) === normText(c);
+            const oldQtyOf = (b, c) => t.items
+                .filter(i => normText(i.brand) === normText(b) && normText(i.color) === normText(c))
+                .reduce((n, i) => n + (Number(i.qty) || 0), 0);
+
+            // تحقق من المتاح قبل أي تعديل (الكمية القديمة بترجع للمخزن الراسل القديم)
+            for (const it of items) {
+                const qty = Number(it.qty) || 0;
+                const sender = appState.stocks.find(s => s.warehouseId === newFromId && sameKey(s, it.brand, it.color));
+                if (!sender) {
+                    showToast(`الصنف (${it.brand} - ${it.color}) غير موجود في المخزن الراسل المختار`, 'error');
+                    return;
+                }
+                let avail = getRemainingQty(sender);
+                if (sender.warehouseId === oldFromId) avail += oldQtyOf(it.brand, it.color);
+                if (qty > avail) {
+                    showToast(`الكمية (${qty}) أكبر من المتاح (${avail}) للصنف (${it.brand} - ${it.color})`, 'error');
+                    return;
+                }
+            }
+
+            // 1) إلغاء أثر المناقلة القديمة من الأرصدة
+            t.items.forEach(i => {
+                const s = appState.stocks.find(x => x.warehouseId === oldFromId && sameKey(x, i.brand, i.color));
+                if (s) s.outQty = (Number(s.outQty) || 0) - (Number(i.qty) || 0);
+                const r = appState.stocks.find(x => x.warehouseId === oldToId && sameKey(x, i.brand, i.color));
+                if (r) r.inQty = (Number(r.inQty) || 0) - (Number(i.qty) || 0);
+            });
+
+            // 2) تطبيق المناقلة الجديدة على الأرصدة
+            items.forEach(it => {
+                const qty = Number(it.qty) || 0;
+                const sender = appState.stocks.find(s => s.warehouseId === newFromId && sameKey(s, it.brand, it.color));
+                sender.outQty = (Number(sender.outQty) || 0) + qty;
+                const receiver = appState.stocks.find(s => s.warehouseId === newToId && sameKey(s, it.brand, it.color));
+                if (receiver) {
+                    receiver.inQty = (Number(receiver.inQty) || 0) + qty;
+                } else {
+                    const maxId = appState.stocks.reduce((max, s) => Math.max(max, Number(s.id) || 0), 0);
+                    appState.stocks.push({ id: maxId + 1, warehouseId: newToId, brand: sender.brand, color: sender.color, opening: 0, inQty: qty, outQty: 0 });
+                }
+            });
+
+            // 3) تحديث بيانات الإذن وسجل الحركات
+            const fromName = getWarehouseName(newFromId);
+            const toName = getWarehouseName(newToId);
+            t.date = dateVal;
+            t.from = fromName;
+            t.to = toName;
+            t.note = note;
+            t.items = items.map(i => ({ brand: i.brand, color: i.color, qty: Number(i.qty) || 0 }));
+
+            appState.history = (appState.history || []).filter(h => h.transferId !== t.id);
+            t.items.forEach(i => {
+                appState.history.unshift({
+                    id: Date.now() + Math.random(),
+                    date: dateVal,
+                    type: 'مناقلة',
+                    from: fromName,
+                    to: toName,
+                    brand: i.brand,
+                    color: i.color,
+                    qty: i.qty,
+                    note,
+                    transferId: t.id
+                });
+            });
+
+            saveData();
+            closeTransferEdit();
+            renderAll();
+            renderTransferLog();
+            renderHistory();
+            showToast(`تم تعديل المناقلة رقم ${t.no}`);
+        }
+
+        // ================= فاتورة الشراء =================
+        let purchaseDraft = [];
+
+        function renderPurchaseForm() {
+            const dateEl = document.getElementById('pur-date');
+            if (dateEl && !dateEl.value) dateEl.value = new Date().toISOString().slice(0, 10);
+            const whSel = document.getElementById('pur-warehouse');
+            const cur = whSel.value;
+            whSel.innerHTML = appState.warehouses.map(w => `<option value="${w.id}">${escapeHtml(w.name)}</option>`).join('');
+            if (cur && appState.warehouses.some(w => w.id === cur)) whSel.value = cur;
+            document.getElementById('pur-brands-datalist').innerHTML = getBrandList().map(([k, n]) => `<option value="${escapeHtml(n)}"></option>`).join('');
+            refreshPurchaseColorList();
+            renderPurchaseDraft();
+            renderPurchaseLog();
+        }
+
+        function refreshPurchaseColorList() {
+            const b = document.getElementById('pur-brand')?.value || '';
+            document.getElementById('pur-colors-datalist').innerHTML = getColorsForBrand(b).map(c => `<option value="${escapeHtml(c)}"></option>`).join('');
+        }
+
+        function addPurchaseItemToDraft(brand, color, qty) {
+            let b = String(brand || '').trim();
+            let c = String(color || '').trim();
+            const q = Number(qty) || 0;
+            if (!b || !c || q <= 0) return false;
+            b = canonicalBrand(b);
+            c = canonicalColor(b, c);
+            const ex = purchaseDraft.find(i => normText(i.brand) === normText(b) && normText(i.color) === normText(c));
+            if (ex) ex.qty += q;
+            else purchaseDraft.push({ brand: b, color: c, qty: q });
+            return true;
+        }
+
+        function addPurchaseManualItem() {
+            const ok = addPurchaseItemToDraft(
+                document.getElementById('pur-brand').value,
+                document.getElementById('pur-color').value,
+                document.getElementById('pur-qty').value
+            );
+            if (!ok) { showToast('اكتب البراند واللون وكمية أكبر من صفر', 'error'); return; }
+            document.getElementById('pur-brand').value = '';
+            document.getElementById('pur-color').value = '';
+            document.getElementById('pur-qty').value = '';
+            refreshPurchaseColorList();
+            renderPurchaseDraft();
+        }
+
+        function removePurchaseItem(idx) {
+            purchaseDraft.splice(idx, 1);
+            renderPurchaseDraft();
+        }
+
+        function renderPurchaseDraft() {
+            const tbody = document.getElementById('pur-items-body');
+            if (!tbody) return;
+            if (!purchaseDraft.length) {
+                tbody.innerHTML = '<tr><td colspan="4" class="py-6 text-center text-slate-400">لم تُضف أصناف للفاتورة بعد</td></tr>';
+            } else {
+                tbody.innerHTML = purchaseDraft.map((i, idx) => `
+                    <tr>
+                        <td class="py-2.5 px-4 font-bold text-slate-900">${escapeHtml(i.brand)}</td>
+                        <td class="py-2.5 px-4 text-slate-800">${escapeHtml(i.color)}</td>
+                        <td class="py-2.5 px-4 text-center font-extrabold text-blue-700">${formatNum(i.qty)}</td>
+                        <td class="py-2.5 px-4 text-center">
+                            <button type="button" onclick="removePurchaseItem(${idx})" class="text-red-500 hover:text-red-700 p-1.5 rounded-lg hover:bg-red-50"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>`).join('');
+            }
+            const total = purchaseDraft.reduce((n, i) => n + (Number(i.qty) || 0), 0);
+            document.getElementById('pur-total').textContent = formatNum(total);
+        }
+
+        function handlePurchaseExcel(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+                    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+                    let added = 0;
+                    rows.forEach(row => {
+                        const brand = String(row['اسم البراند'] || row['البراند'] || row['brand'] || '').trim();
+                        const color = String(row['اللون'] || row['color'] || '').trim();
+                        const qtyRaw = row['الكمية'] !== '' ? row['الكمية'] : (row['العدد'] || row['qty'] || 0);
+                        if (addPurchaseItemToDraft(brand, color, Number(qtyRaw))) added++;
+                    });
+                    if (!added) { showToast('لم يتم العثور على صفوف صالحة (اسم البراند، اللون، الكمية)', 'error'); return; }
+                    renderPurchaseDraft();
+                    showToast(`تمت إضافة ${added} صنف من الشيت`);
+                } catch (err) {
+                    showToast('حدث خطأ أثناء قراءة ملف الإكسل', 'error');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+            event.target.value = '';
+        }
+
+        function savePurchase() {
+            const whId = document.getElementById('pur-warehouse').value;
+            const dateVal = document.getElementById('pur-date').value || new Date().toISOString().slice(0, 10);
+            const supplier = (document.getElementById('pur-supplier').value || '').trim();
+            if (!whId) { showToast('اختر المخزن المستلم', 'error'); return; }
+            if (!purchaseDraft.length) { showToast('أضف أصناف للفاتورة أولاً', 'error'); return; }
+
+            const whName = getWarehouseName(whId);
+            purchaseDraft.forEach(i => {
+                const qty = Number(i.qty) || 0;
+                const s = appState.stocks.find(x => x.warehouseId === whId && normText(x.brand) === normText(i.brand) && normText(x.color) === normText(i.color));
+                if (s) {
+                    s.inQty = (Number(s.inQty) || 0) + qty;
+                } else {
+                    const maxId = appState.stocks.reduce((max, x) => Math.max(max, Number(x.id) || 0), 0);
+                    appState.stocks.push({ id: maxId + 1, warehouseId: whId, brand: i.brand, color: i.color, opening: 0, inQty: qty, outQty: 0 });
+                }
+                appState.history.unshift({
+                    id: Date.now() + Math.random(),
+                    date: dateVal,
+                    type: 'فاتورة شراء',
+                    from: supplier || '-',
+                    to: whName,
+                    brand: i.brand,
+                    color: i.color,
+                    qty
+                });
+            });
+
+            if (!Array.isArray(appState.purchases)) appState.purchases = [];
+            const nextNo = appState.purchases.reduce((m, p) => Math.max(m, Number(p.no) || 0), 0) + 1;
+            appState.purchases.unshift({
+                id: Date.now(),
+                no: nextNo,
+                date: dateVal,
+                warehouse: whName,
+                supplier,
+                items: purchaseDraft.map(i => ({ brand: i.brand, color: i.color, qty: Number(i.qty) || 0 }))
+            });
+
+            purchaseDraft = [];
+            document.getElementById('pur-supplier').value = '';
+            saveData();
+            renderPurchaseDraft();
+            renderPurchaseLog();
+            renderInventory();
+            renderHistory();
+            showToast(`تم اعتماد فاتورة الشراء رقم ${nextNo} وإضافتها للمخزن`);
+        }
+
+        function renderPurchaseLog() {
+            const tbody = document.getElementById('purchase-log-body');
+            if (!tbody) return;
+            const list = appState.purchases || [];
+            if (!list.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-400">لا توجد فواتير شراء مسجلة</td></tr>';
+                return;
+            }
+            tbody.innerHTML = list.map(p => {
+                const total = p.items.reduce((n, i) => n + (Number(i.qty) || 0), 0);
+                return `<tr class="hover:bg-slate-50">
+                    <td class="py-3 px-4 font-bold text-slate-900">#${escapeHtml(p.no ?? '-')}</td>
+                    <td class="py-3 px-4 text-slate-600">${escapeHtml(p.date)}</td>
+                    <td class="py-3 px-4 font-semibold text-slate-800">${escapeHtml(p.warehouse)}</td>
+                    <td class="py-3 px-4 text-slate-700">${escapeHtml(p.supplier || '-')}</td>
+                    <td class="py-3 px-4 text-center">${formatNum(p.items.length)}</td>
+                    <td class="py-3 px-4 text-center font-extrabold text-emerald-700">${formatNum(total)}</td>
                 </tr>`;
             }).join('');
         }
