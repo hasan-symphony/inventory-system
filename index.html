@@ -368,6 +368,7 @@
                                 <th class="py-3.5 px-4 font-semibold">اسم البراند</th>
                                 <th class="py-3.5 px-4 font-semibold">اللون</th>
                                 <th class="py-3.5 px-4 font-semibold text-center">الإجمالي المتاح (رئيسي + مخزنجي)</th>
+                                <th class="py-3.5 px-4 font-semibold text-center">التشكيل الحالي</th>
                                 <th class="py-3.5 px-4 font-semibold text-center">التشكيل</th>
                                 <th class="py-3.5 px-4 font-semibold text-center">ناتج الضرب (التشكيل × رقم الضرب)</th>
                             </tr>
@@ -2164,8 +2165,31 @@
             const multiplier = Number(document.getElementById('multiplier-input')?.value) || 0;
             const tbody = document.getElementById('main-makhzangi-table-body');
 
+            // نسبة كل لون من إجمالي البراند (أعداد صحيحة مجموعها 100 لكل براند)
+            const brandRowsMap = new Map();
+            grouped.forEach(r => {
+                const k = normText(r.brand);
+                if (!brandRowsMap.has(k)) brandRowsMap.set(k, []);
+                brandRowsMap.get(k).push(r);
+            });
+            const shareByKey = new Map();
+            brandRowsMap.forEach(rows => {
+                const total = rows.reduce((n, r) => n + Math.max(0, Number(r.total) || 0), 0);
+                if (total <= 0) return;
+                const parts = rows.map(r => {
+                    const qty = Math.max(0, Number(r.total) || 0);
+                    const exact = qty / total * 100;
+                    return { key: r.key, qty, floor: Math.floor(exact), frac: exact - Math.floor(exact) };
+                });
+                let left = 100 - parts.reduce((n, x) => n + x.floor, 0);
+                parts.slice().sort((a, b) => b.frac - a.frac || b.qty - a.qty).forEach(x => {
+                    if (left > 0 && x.qty > 0) { x.floor += 1; left -= 1; }
+                });
+                parts.forEach(x => shareByKey.set(x.key, x.floor));
+            });
+
             if (!filtered.length) {
-                tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">لا توجد أصناف متاحة في مخزني الرئيسي ومخزنجي</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">لا توجد أصناف متاحة في مخزني الرئيسي ومخزنجي</td></tr>`;
                 updateMultiplierAndTotals();
                 return;
             }
@@ -2176,6 +2200,7 @@
                     : '';
                 const numericTashkeel = Number(tashkeelVal) || 0;
                 const product = tashkeelVal === '' ? '' : formatNum(numericTashkeel * multiplier, { maximumFractionDigits: 2 });
+                const currentShare = shareByKey.has(row.key) ? formatNum(shareByKey.get(row.key)) + '%' : '-';
 
                 return `
                     <tr class="hover:bg-slate-50 transition-colors">
@@ -2183,6 +2208,7 @@
                         <td class="py-3 px-4 font-bold text-slate-900">${row.brand}</td>
                         <td class="py-3 px-4 text-slate-700">${row.color}</td>
                         <td class="py-3 px-4 text-center font-extrabold text-blue-700">${formatNum(row.total)}</td>
+                        <td class="py-3 px-4 text-center font-bold text-slate-700">${currentShare}</td>
                         <td class="py-3 px-4 text-center">
                             <input
                                 type="number"
