@@ -50,6 +50,10 @@
         .no-scrollbar::-webkit-scrollbar {
             display: none;
         }
+        @media (max-width: 640px) {
+            #section-main-makhzangi th, #section-main-makhzangi td { padding-left: 0.3rem !important; padding-right: 0.3rem !important; font-size: 0.72rem; }
+            #section-main-makhzangi th:first-child, #section-main-makhzangi td:first-child { display: none; }
+        }
     </style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
@@ -2201,6 +2205,7 @@
                 const numericTashkeel = Number(tashkeelVal) || 0;
                 const product = tashkeelVal === '' ? '' : formatNum(numericTashkeel * multiplier, { maximumFractionDigits: 2 });
                 const currentShare = shareByKey.has(row.key) ? formatNum(shareByKey.get(row.key)) + '%' : '-';
+                const tashkeelOver = tashkeelVal !== '' && numericTashkeel > (Number(row.total) || 0);
 
                 return `
                     <tr class="hover:bg-slate-50 transition-colors">
@@ -2214,13 +2219,14 @@
                                 type="number"
                                 step="any"
                                 data-item-key="${encodeURIComponent(row.key)}"
+                                data-avail="${Number(row.total) || 0}"
                                 value="${tashkeelVal}"
                                 oninput="onTashkeelInput(this)"
                                 placeholder="0"
-                                class="tashkeel-input w-16 sm:w-20 px-1 py-1 bg-slate-50 border border-slate-300 rounded-md text-xs sm:text-sm font-bold text-center focus:outline-none focus:ring-2 focus:ring-blue-600"
+                                class="tashkeel-input w-16 sm:w-20 px-1 py-1 border rounded-md text-xs sm:text-sm font-bold text-center focus:outline-none focus:ring-2 focus:ring-blue-600 ${tashkeelOver ? 'border-red-500 bg-red-50 text-red-700' : 'border-slate-300 bg-slate-50'}"
                             >
                         </td>
-                        <td class="py-3 px-4 text-center font-extrabold text-emerald-700 tashkeel-product">${product || '-'}</td>
+                        <td class="py-3 px-4 text-center font-extrabold tashkeel-product ${tashkeelOver ? 'text-red-600 bg-red-50' : 'text-emerald-700'}">${product || '-'}</td>
                     </tr>
                 `;
             }).join('');
@@ -2334,6 +2340,17 @@
                 const input = tr.querySelector('.tashkeel-input');
                 const prodCell = tr.querySelector('.tashkeel-product');
                 if (!input || !prodCell) return;
+
+                const avail = Number(input.dataset.avail) || 0;
+                const over = input.value !== '' && (Number(input.value) || 0) > avail;
+                input.classList.toggle('border-red-500', over);
+                input.classList.toggle('bg-red-50', over);
+                input.classList.toggle('text-red-700', over);
+                input.classList.toggle('border-slate-300', !over);
+                input.classList.toggle('bg-slate-50', !over);
+                prodCell.classList.toggle('text-red-600', over);
+                prodCell.classList.toggle('bg-red-50', over);
+                prodCell.classList.toggle('text-emerald-700', !over);
 
                 if (input.value === '') {
                     prodCell.textContent = '-';
