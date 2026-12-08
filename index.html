@@ -11,7 +11,15 @@
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- SheetJS (XLSX) لقراءة وتصدير ملفات الإكسل -->
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.20.2/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+    <script>
+        // احتياطي: لو المكتبة الأساسية ما اتحملتش، نجرب CDN تاني
+        if (typeof XLSX === 'undefined') {
+            var __xs = document.createElement('script');
+            __xs.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+            document.head.appendChild(__xs);
+        }
+    </script>
     <script>
         tailwind.config = {
             theme: {
@@ -1783,7 +1791,14 @@
             return true;
         }
 
+        function xlsxReady() {
+            if (typeof XLSX !== 'undefined') return true;
+            showToast('مكتبة الإكسل ما اتحملتش. اتأكد من الإنترنت واعمل تحديث للصفحة', 'error');
+            return false;
+        }
+
         function saveWorkbook(wb, filename) {
+            if (!xlsxReady()) return Promise.resolve();
             const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
             const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
             return saveFileToUser(filename, blob).catch(() => showToast('تعذر حفظ الملف', 'error'));
@@ -2670,6 +2685,7 @@
 
         // ================= 3. رفع المنتجات من إكسل =================
         function downloadExcelTemplate() {
+            if (!xlsxReady()) return;
             const sample = [
                 { 'اسم البراند': 'روسيان', 'اللون': 'جراي', 'الكمية': 100 },
                 { 'اسم البراند': 'باسيا', 'اللون': 'براون', 'الكمية': 75 }
