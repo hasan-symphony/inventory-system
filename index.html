@@ -737,6 +737,7 @@
                             <th class="py-3 px-4 font-bold">المورد</th>
                             <th class="py-3 px-4 font-bold text-center">عدد الأصناف</th>
                             <th class="py-3 px-4 font-bold text-center">إجمالي الكمية</th>
+                            <th class="py-3 px-4 font-bold text-center">إجراء</th>
                         </tr></thead>
                         <tbody id="purchase-log-body" class="divide-y divide-slate-100 text-sm"></tbody>
                     </table>
@@ -967,6 +968,62 @@
             <div class="flex justify-end gap-3">
                 <button onclick="closeTransferEdit()" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100">إلغاء</button>
                 <button onclick="saveTransferEdit()" class="px-5 py-2 rounded-xl text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white">حفظ التعديل</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة تعديل فاتورة الشراء -->
+    <div id="purchase-edit-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+                <h3 id="pedit-title" class="text-lg font-bold text-slate-900">تعديل فاتورة الشراء</h3>
+                <button onclick="closePurchaseEdit()" class="text-slate-400 hover:text-slate-700 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">التاريخ</label>
+                    <input type="date" id="pedit-date" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">المخزن المستلم</label>
+                    <select id="pedit-warehouse" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">المورد / رقم الفاتورة</label>
+                    <input type="text" id="pedit-supplier" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end bg-slate-50 border border-slate-200 rounded-xl p-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">البراند</label>
+                    <input type="text" id="pedit-brand" list="pedit-brands-dl" autocomplete="off" oninput="refreshPurchaseEditColorList()" placeholder="اختر أو اكتب" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">اللون</label>
+                    <input type="text" id="pedit-color" list="pedit-colors-dl" autocomplete="off" placeholder="اختر أو اكتب" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">الكمية</label>
+                    <input type="number" min="1" id="pedit-qty" placeholder="0" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm">
+                </div>
+                <button type="button" onclick="addPurchaseEditItem()" class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-sm font-bold">إضافة صنف</button>
+            </div>
+            <datalist id="pedit-brands-dl"></datalist>
+            <datalist id="pedit-colors-dl"></datalist>
+            <div class="border border-slate-200 rounded-xl overflow-hidden">
+                <table class="w-full text-right border-collapse text-sm">
+                    <thead><tr class="bg-slate-100 text-slate-700 text-xs sm:text-sm">
+                        <th class="py-2.5 px-3 font-bold">البراند</th>
+                        <th class="py-2.5 px-3 font-bold">اللون</th>
+                        <th class="py-2.5 px-3 font-bold text-center">الكمية</th>
+                        <th class="py-2.5 px-3 font-bold text-center">حذف</th>
+                    </tr></thead>
+                    <tbody id="pedit-items" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+            <div class="flex justify-end gap-3">
+                <button onclick="closePurchaseEdit()" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100">إلغاء</button>
+                <button onclick="savePurchaseEdit()" class="px-5 py-2 rounded-xl text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white">حفظ التعديل</button>
             </div>
         </div>
     </div>
@@ -3395,23 +3452,19 @@
             event.target.value = '';
         }
 
-        function savePurchase() {
-            const whId = document.getElementById('pur-warehouse').value;
-            const dateVal = document.getElementById('pur-date').value || new Date().toISOString().slice(0, 10);
-            const supplier = (document.getElementById('pur-supplier').value || '').trim();
-            if (!whId) { showToast('اختر المخزن المستلم', 'error'); return; }
-            if (!purchaseDraft.length) { showToast('أضف أصناف للفاتورة أولاً', 'error'); return; }
+        // تعديل رصيد صنف في مخزن معين (delta موجب أو سالب) بدون ما يتعدى الأرصدة الموجودة
+        function applyStockDelta(whId, brand, color, delta) {
+            const s = appState.stocks.find(x => x.warehouseId === whId && normText(x.brand) === normText(brand) && normText(x.color) === normText(color));
+            if (s) {
+                s.inQty = (Number(s.inQty) || 0) + delta;
+            } else {
+                const maxId = appState.stocks.reduce((max, x) => Math.max(max, Number(x.id) || 0), 0);
+                appState.stocks.push({ id: maxId + 1, warehouseId: whId, brand, color, opening: 0, inQty: delta, outQty: 0 });
+            }
+        }
 
-            const whName = getWarehouseName(whId);
-            purchaseDraft.forEach(i => {
-                const qty = Number(i.qty) || 0;
-                const s = appState.stocks.find(x => x.warehouseId === whId && normText(x.brand) === normText(i.brand) && normText(x.color) === normText(i.color));
-                if (s) {
-                    s.inQty = (Number(s.inQty) || 0) + qty;
-                } else {
-                    const maxId = appState.stocks.reduce((max, x) => Math.max(max, Number(x.id) || 0), 0);
-                    appState.stocks.push({ id: maxId + 1, warehouseId: whId, brand: i.brand, color: i.color, opening: 0, inQty: qty, outQty: 0 });
-                }
+        function addPurchaseHistory(purchaseId, dateVal, supplier, whName, items) {
+            items.forEach(i => {
                 appState.history.unshift({
                     id: Date.now() + Math.random(),
                     date: dateVal,
@@ -3420,20 +3473,28 @@
                     to: whName,
                     brand: i.brand,
                     color: i.color,
-                    qty
+                    qty: i.qty,
+                    purchaseId
                 });
             });
+        }
+
+        function savePurchase() {
+            const whId = document.getElementById('pur-warehouse').value;
+            const dateVal = document.getElementById('pur-date').value || new Date().toISOString().slice(0, 10);
+            const supplier = (document.getElementById('pur-supplier').value || '').trim();
+            if (!whId) { showToast('اختر المخزن المستلم', 'error'); return; }
+            if (!purchaseDraft.length) { showToast('أضف أصناف للفاتورة أولاً', 'error'); return; }
+
+            const whName = getWarehouseName(whId);
+            const purchaseId = Date.now();
+            const items = purchaseDraft.map(i => ({ brand: i.brand, color: i.color, qty: Number(i.qty) || 0 }));
+            items.forEach(i => applyStockDelta(whId, i.brand, i.color, i.qty));
+            addPurchaseHistory(purchaseId, dateVal, supplier, whName, items);
 
             if (!Array.isArray(appState.purchases)) appState.purchases = [];
             const nextNo = appState.purchases.reduce((m, p) => Math.max(m, Number(p.no) || 0), 0) + 1;
-            appState.purchases.unshift({
-                id: Date.now(),
-                no: nextNo,
-                date: dateVal,
-                warehouse: whName,
-                supplier,
-                items: purchaseDraft.map(i => ({ brand: i.brand, color: i.color, qty: Number(i.qty) || 0 }))
-            });
+            appState.purchases.unshift({ id: purchaseId, no: nextNo, date: dateVal, warehouseId: whId, warehouse: whName, supplier, items });
 
             purchaseDraft = [];
             document.getElementById('pur-supplier').value = '';
@@ -3450,7 +3511,7 @@
             if (!tbody) return;
             const list = appState.purchases || [];
             if (!list.length) {
-                tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-400">لا توجد فواتير شراء مسجلة</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-slate-400">لا توجد فواتير شراء مسجلة</td></tr>';
                 return;
             }
             tbody.innerHTML = list.map(p => {
@@ -3462,8 +3523,150 @@
                     <td class="py-3 px-4 text-slate-700">${escapeHtml(p.supplier || '-')}</td>
                     <td class="py-3 px-4 text-center">${formatNum(p.items.length)}</td>
                     <td class="py-3 px-4 text-center font-extrabold text-emerald-700">${formatNum(total)}</td>
+                    <td class="py-3 px-4 text-center">
+                        <button onclick="openPurchaseEdit(${Number(p.id)})" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5"><i class="fa-solid fa-pen-to-square"></i> تعديل</button>
+                    </td>
                 </tr>`;
             }).join('');
+        }
+
+        // ================= تعديل فاتورة الشراء =================
+        let editPurchaseState = null;
+
+        function openPurchaseEdit(id) {
+            const p = (appState.purchases || []).find(x => Number(x.id) === Number(id));
+            if (!p) return;
+            const oldWhId = p.warehouseId || appState.warehouses.find(w => w.name === p.warehouse)?.id || '';
+            editPurchaseState = {
+                id: p.id,
+                oldWhId,
+                items: p.items.map(i => ({ brand: i.brand, color: i.color, qty: Number(i.qty) || 0 }))
+            };
+            document.getElementById('pedit-warehouse').innerHTML = appState.warehouses.map(w => `<option value="${w.id}">${escapeHtml(w.name)}</option>`).join('');
+            document.getElementById('pedit-warehouse').value = oldWhId;
+            document.getElementById('pedit-title').textContent = `تعديل فاتورة الشراء رقم #${p.no ?? '-'}`;
+            document.getElementById('pedit-date').value = p.date || '';
+            document.getElementById('pedit-supplier').value = p.supplier || '';
+            document.getElementById('pedit-brand').value = '';
+            document.getElementById('pedit-color').value = '';
+            document.getElementById('pedit-qty').value = '';
+            document.getElementById('pedit-brands-dl').innerHTML = getBrandList().map(([k, n]) => `<option value="${escapeHtml(n)}"></option>`).join('');
+            refreshPurchaseEditColorList();
+            renderPurchaseEditItems();
+            const modal = document.getElementById('purchase-edit-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePurchaseEdit() {
+            editPurchaseState = null;
+            const modal = document.getElementById('purchase-edit-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function refreshPurchaseEditColorList() {
+            const b = document.getElementById('pedit-brand')?.value || '';
+            document.getElementById('pedit-colors-dl').innerHTML = getColorsForBrand(b).map(c => `<option value="${escapeHtml(c)}"></option>`).join('');
+        }
+
+        function addPurchaseEditItem() {
+            if (!editPurchaseState) return;
+            let b = (document.getElementById('pedit-brand').value || '').trim();
+            let c = (document.getElementById('pedit-color').value || '').trim();
+            const q = Number(document.getElementById('pedit-qty').value) || 0;
+            if (!b || !c || q <= 0) { showToast('اكتب البراند واللون وكمية أكبر من صفر', 'error'); return; }
+            b = canonicalBrand(b);
+            c = canonicalColor(b, c);
+            const ex = editPurchaseState.items.find(i => normText(i.brand) === normText(b) && normText(i.color) === normText(c));
+            if (ex) ex.qty += q;
+            else editPurchaseState.items.push({ brand: b, color: c, qty: q });
+            document.getElementById('pedit-brand').value = '';
+            document.getElementById('pedit-color').value = '';
+            document.getElementById('pedit-qty').value = '';
+            refreshPurchaseEditColorList();
+            renderPurchaseEditItems();
+        }
+
+        function renderPurchaseEditItems() {
+            const tbody = document.getElementById('pedit-items');
+            if (!editPurchaseState || !editPurchaseState.items.length) {
+                tbody.innerHTML = '<tr><td colspan="4" class="py-6 text-center text-slate-400">لا توجد أصناف في الفاتورة</td></tr>';
+                return;
+            }
+            tbody.innerHTML = editPurchaseState.items.map((i, idx) => `
+                <tr>
+                    <td class="py-2.5 px-3 font-bold text-slate-900">${escapeHtml(i.brand)}</td>
+                    <td class="py-2.5 px-3 text-slate-800">${escapeHtml(i.color)}</td>
+                    <td class="py-2.5 px-3 text-center">
+                        <input type="number" min="0" value="${i.qty}" oninput="editPurchaseState.items[${idx}].qty = Number(this.value) || 0" class="w-24 px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold text-center">
+                    </td>
+                    <td class="py-2.5 px-3 text-center">
+                        <button type="button" onclick="removePurchaseEditItem(${idx})" class="text-red-500 hover:text-red-700 p-1.5 rounded-lg hover:bg-red-50"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>`).join('');
+        }
+
+        function removePurchaseEditItem(idx) {
+            if (!editPurchaseState) return;
+            editPurchaseState.items.splice(idx, 1);
+            renderPurchaseEditItems();
+        }
+
+        function savePurchaseEdit() {
+            if (!editPurchaseState) return;
+            const p = (appState.purchases || []).find(x => Number(x.id) === Number(editPurchaseState.id));
+            if (!p) return;
+
+            const newWhId = document.getElementById('pedit-warehouse').value;
+            const dateVal = document.getElementById('pedit-date').value || p.date;
+            const supplier = (document.getElementById('pedit-supplier').value || '').trim();
+            if (!newWhId) { showToast('اختر المخزن المستلم', 'error'); return; }
+            const items = editPurchaseState.items
+                .map(i => ({ brand: i.brand, color: i.color, qty: Number(i.qty) || 0 }))
+                .filter(i => i.qty > 0);
+            if (!items.length) { showToast('لازم يكون فيه صنف واحد على الأقل بكمية أكبر من صفر', 'error'); return; }
+
+            const oldWhId = p.warehouseId || editPurchaseState.oldWhId;
+            const oldItems = (p.items || []).map(i => ({ brand: i.brand, color: i.color, qty: Number(i.qty) || 0 }));
+            const snapshot = JSON.parse(JSON.stringify(appState.stocks));
+
+            // 1) إلغاء أثر الفاتورة القديمة 2) تطبيق الفاتورة الجديدة
+            oldItems.forEach(i => applyStockDelta(oldWhId, i.brand, i.color, -i.qty));
+            items.forEach(i => applyStockDelta(newWhId, i.brand, i.color, i.qty));
+
+            // تحقق: ممنوع الرصيد يطلع بالسالب (يعني الصنف اتصرف منه بالفعل)
+            const touched = [
+                ...oldItems.map(i => ({ wh: oldWhId, ...i })),
+                ...items.map(i => ({ wh: newWhId, ...i }))
+            ];
+            const bad = touched.find(t => {
+                const s = appState.stocks.find(x => x.warehouseId === t.wh && normText(x.brand) === normText(t.brand) && normText(x.color) === normText(t.color));
+                return s && getRemainingQty(s) < 0;
+            });
+            if (bad) {
+                appState.stocks = snapshot;
+                showToast(`ما ينفعش: الصنف (${bad.brand} - ${bad.color}) اتصرف منه كمية أكبر من اللي هيتبقى بعد التعديل`, 'error');
+                return;
+            }
+
+            const whName = getWarehouseName(newWhId);
+            p.warehouseId = newWhId;
+            p.warehouse = whName;
+            p.date = dateVal;
+            p.supplier = supplier;
+            p.items = items;
+
+            appState.history = (appState.history || []).filter(h => Number(h.purchaseId) !== Number(p.id));
+            addPurchaseHistory(p.id, dateVal, supplier, whName, items);
+
+            saveData();
+            closePurchaseEdit();
+            renderAll();
+            renderPurchaseLog();
+            renderInventory();
+            renderHistory();
+            showToast(`تم تعديل فاتورة الشراء رقم ${p.no}`);
         }
 
         function openTransferDetail(id) {
