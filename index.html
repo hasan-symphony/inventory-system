@@ -3182,12 +3182,15 @@
                     <td class="py-3 px-4 text-center text-slate-700">${formatNum(t.items.length)}</td>
                     <td class="py-3 px-4 text-center font-extrabold text-blue-700">${formatNum(total)}</td>
                     <td class="py-3 px-4 text-center">
-                        <button onclick="openTransferDetail(${Number(t.id)})" class="bg-slate-900 hover:bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5">
-                            <i class="fa-solid fa-eye"></i> عرض المحتوى
-                        </button>
-                        <button onclick="openTransferEdit(${Number(t.id)})" class="mr-1 bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5">
-                            <i class="fa-solid fa-pen-to-square"></i> تعديل
-                        </button>
+                        <div class="flex flex-wrap items-center justify-center gap-2">
+                            <button onclick="openTransferDetail(${Number(t.id)})" class="bg-slate-900 hover:bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5">
+                                <i class="fa-solid fa-eye"></i> عرض المحتوى
+                            </button>
+                            <button onclick="openTransferEdit(${Number(t.id)})" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5">
+                                <i class="fa-solid fa-pen-to-square"></i> تعديل
+                            </button>
+                            ${t.note ? `<span title="${escapeHtml(t.note)}" class="inline-flex items-center gap-1 max-w-[16rem] truncate bg-amber-50 border border-amber-200 text-amber-800 rounded-lg px-2 py-1 text-xs font-semibold"><i class="fa-solid fa-note-sticky"></i> ${escapeHtml(t.note)}</span>` : ''}
+                        </div>
                     </td>
                 </tr>`;
             }).join('');
