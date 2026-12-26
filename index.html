@@ -63,6 +63,21 @@
             #section-main-makhzangi th:first-child, #section-main-makhzangi td:first-child { display: none; }
         }
     </style>
+    <!-- تطبيق قابل للتثبيت على الموبايل -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1e40af">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="المخزون">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js').catch(() => {});
+            });
+        }
+    </script>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
 
@@ -4009,6 +4024,67 @@
         document.addEventListener('visibilitychange', function() {
             if (document.visibilityState === 'hidden') flushOnExit();
         });
+    </script>
+    <!-- بانر تثبيت التطبيق -->
+    <div id="install-banner" class="hidden fixed bottom-3 left-3 right-3 sm:left-auto sm:right-6 sm:w-96 z-[70] bg-white border border-slate-200 shadow-2xl rounded-2xl p-4">
+        <div class="flex items-start gap-3">
+            <div class="w-11 h-11 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-boxes-stacked"></i></div>
+            <div class="flex-1 min-w-0">
+                <p class="font-extrabold text-slate-900 text-sm">ثبّت البرنامج على موبايلك</p>
+                <p id="install-banner-text" class="text-xs text-slate-600 mt-1 leading-relaxed"></p>
+            </div>
+            <button type="button" onclick="dismissInstallBanner()" class="text-slate-400 hover:text-slate-700 p-1"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="flex justify-end gap-2 mt-3">
+            <button type="button" onclick="dismissInstallBanner()" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">لاحقاً</button>
+            <button id="install-banner-btn" type="button" onclick="runInstallPrompt()" class="hidden px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white">تثبيت التطبيق</button>
+        </div>
+    </div>
+    <script>
+        (function () {
+            const banner = document.getElementById('install-banner');
+            const text = document.getElementById('install-banner-text');
+            const btn = document.getElementById('install-banner-btn');
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+            let deferredPrompt = null;
+
+            function dismissed() {
+                try { return localStorage.getItem('installBannerDismissed') === '1'; } catch (e) { return false; }
+            }
+
+            window.dismissInstallBanner = function () {
+                try { localStorage.setItem('installBannerDismissed', '1'); } catch (e) {}
+                banner.classList.add('hidden');
+            };
+
+            window.runInstallPrompt = async function () {
+                if (!deferredPrompt) return;
+                deferredPrompt.prompt();
+                try { await deferredPrompt.userChoice; } catch (e) {}
+                deferredPrompt = null;
+                banner.classList.add('hidden');
+            };
+
+            if (isStandalone || dismissed()) return;
+
+            // أندرويد / كروم: المتصفح بيدي إشارة إن التطبيق ينفع يتثبت
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredPrompt = e;
+                text.textContent = 'اضغط تثبيت وهيتضاف البرنامج لشاشتك الرئيسية ويفتح زي أي تطبيق.';
+                btn.classList.remove('hidden');
+                banner.classList.remove('hidden');
+            });
+
+            window.addEventListener('appinstalled', () => banner.classList.add('hidden'));
+
+            // آيفون: سفاري مش بيدعم زرار التثبيت، فبنوضح الخطوات
+            if (isIOS) {
+                text.innerHTML = 'اضغط زرار المشاركة <i class="fa-solid fa-arrow-up-from-bracket"></i> تحت، وبعدين اختار <b>"إضافة إلى الشاشة الرئيسية"</b>.';
+                banner.classList.remove('hidden');
+            }
+        })();
     </script>
 </body>
 </html>
